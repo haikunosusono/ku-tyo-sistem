@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ニンニン句帳 v2026.12.01a</title>
+<title>ニンニン句帳 v2026.12.01b</title>
 <style>
 :root{
   --paper:#faf6ee;
@@ -261,7 +261,7 @@ nav button.on::after{
 .toast.show{opacity:1}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
-<meta property="og:title" content="ニンニン句帳 v2026.12.01a" data-id="th-modified"><meta property="og:image" content="https://tiiny.host/assets/logo-purple-bg.png" data-id="th-modified"><meta property="og:image:width" content="1501" data-id="th-modified"><meta property="og:image:height" content="1501" data-id="th-modified"><meta property="og:image:type" content="image/png" data-id="th-modified"><meta property="og:url" content="https://ku-tyo-sistem.tiiny.site/" data-id="th-modified"><meta property="og:type" content="website" data-id="th-modified"><script defer data-domain="ku-tyo-sistem.tiiny.site" src="https://analytics.tiiny.net/js/plausible.js"></script></head>
+<meta property="og:title" content="ニンニン句帳 v2026.12.01b" data-id="th-modified"><meta property="og:image" content="https://tiiny.host/assets/logo-purple-bg.png" data-id="th-modified"><meta property="og:image:width" content="1501" data-id="th-modified"><meta property="og:image:height" content="1501" data-id="th-modified"><meta property="og:image:type" content="image/png" data-id="th-modified"><meta property="og:url" content="https://ku-tyo-sistem.tiiny.site/" data-id="th-modified"><meta property="og:type" content="website" data-id="th-modified"><script defer data-domain="ku-tyo-sistem.tiiny.site" src="https://analytics.tiiny.net/js/plausible.js"></script></head>
 <body>
 <header>
   <h1 id="appTitle">ニンニン句帳</h1>
@@ -352,9 +352,9 @@ nav button.on::after{
   </div>
   <div class="other-sec">
     <h3>携帯とパソコンの同期</h3>
-    <p>両方の端末で同じ合言葉を入れて「同期を開始」を押すと、片方で直した内容がもう片方にも自動で入ります（句・締切・投句先・句帳の名前）。句会のログイン情報は同期されず、その端末の中だけに残ります。データは合言葉で暗号にして送ります。</p>
+    <p>両方の端末で同じ合言葉を入れて「同期を開始」を押すと、片方で直した内容がもう片方にも自動で入ります（句・締切・投句先・句会のログイン情報・句帳の名前）。データは合言葉で暗号にして送るので、合言葉を知らない人には読めません。合言葉は長めの、人に当てられにくいものにしてください。</p>
     <div class="searchrow" style="margin-top:8px">
-      <input type="text" id="syncPassInput" placeholder="合言葉（8文字以上・両方の端末で同じもの）" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input type="text" id="syncPassInput" placeholder="合言葉（12文字以上・両方の端末で同じもの）" autocomplete="off" autocapitalize="off" spellcheck="false">
     </div>
     <div class="other-btns">
       <button onclick="syncStartFromButton()">同期を開始</button>
@@ -388,7 +388,7 @@ nav button.on::after{
   </div>
   <div class="other-sec">
     <h3>このアプリについて</h3>
-    <p><span id="aboutName">ニンニン句帳</span> <span id="appVer">v2026.12.01a</span><br>締切・句帳・投句先・句会・歳時記の記録をひとつに。データは端末内に保存。同期を開始した場合だけ、暗号にしたデータをクラウドに送ります。通信はそのほか、更新の確認ときごさいへのリンクだけです。</p>
+    <p><span id="aboutName">ニンニン句帳</span> <span id="appVer">v2026.12.01b</span><br>締切・句帳・投句先・句会・歳時記の記録をひとつに。データは端末内に保存。同期を開始した場合だけ、暗号にしたデータをクラウドに送ります。通信はそのほか、更新の確認ときごさいへのリンクだけです。</p>
     <p class="updline" id="updLine"></p>
     <div class="other-btns">
       <button id="updChkBtn">更新を確認する</button>
@@ -1002,7 +1002,8 @@ function saveAppName(){
 const SYNC_LS = "ninnin-sync-v3";
 const SYNC_BK = "ninnin-sync-backup";
 const SYNC_DEFAULT_PID = "haiku-shirushi";
-const SYNC_KEYS = ["ku","dests","deadlines"];
+const SYNC_KEYS = ["ku","dests","deadlines","kukai"];
+let syncNeedPush = false;
 let syncCfg;
 try{ syncCfg = JSON.parse(localStorage.getItem(SYNC_LS)) || {}; }catch(e){ syncCfg = {}; }
 let syncPushTimer = null, syncBusy = false, syncAgain = false, syncPollTimer = null, syncCryptoCache = null;
@@ -1014,7 +1015,7 @@ function syncSetStatus(msg, ok){
   el.textContent = "同期：" + msg;
 }
 function syncTimeLabel(){ const d = new Date(); return d.getHours() + ":" + String(d.getMinutes()).padStart(2,"0"); }
-function syncHasContent(d){ return !!d && ((d.ku && d.ku.length>0) || (d.deadlines && d.deadlines.length>0)); }
+function syncHasContent(d){ return !!d && ((d.ku && d.ku.length>0) || (d.deadlines && d.deadlines.length>0) || (d.kukai && d.kukai.length>0)); }
 function syncB64(buf){ const a = new Uint8Array(buf); let t = ""; for(let i=0;i<a.length;i+=0x8000) t += String.fromCharCode.apply(null, a.subarray(i,i+0x8000)); return btoa(t); }
 function syncUnB64(str){ const t = atob(str); const a = new Uint8Array(t.length); for(let i=0;i<t.length;i++) a[i] = t.charCodeAt(i); return a; }
 function syncHex(buf){ return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join(""); }
@@ -1077,10 +1078,14 @@ async function syncPushRemote(){
   if(r.status === 404){ const e = new Error("noproject"); e.kind = "noproject"; throw e; }
   if(!r.ok){ const e = new Error("http " + r.status); e.kind = "http"; throw e; }
 }
-/* クラウドの中身をこの端末に入れる（句会のログイン情報はこの端末のものを残す） */
+/* クラウドの中身をこの端末に入れる */
 function syncApplyRemote(rd){
   try{ localStorage.setItem(SYNC_BK, JSON.stringify({at:Date.now(), data:data})); }catch(e){}
-  SYNC_KEYS.forEach(k => { data[k] = Array.isArray(rd[k]) ? rd[k] : []; });
+  /* クラウド側にその項目がまだ無いとき（古い版が書いたデータ）は、この端末のものを残して送り直す */
+  SYNC_KEYS.forEach(k => {
+    if(Array.isArray(rd[k])) data[k] = rd[k];
+    else { if(!Array.isArray(data[k])) data[k] = []; if(data[k].length) syncNeedPush = true; }
+  });
   if(typeof rd.appName === "string") data.appName = rd.appName;
   data.updatedAt = rd.updatedAt || 0;
   save(true); renderAll(); applyAppName();
@@ -1129,6 +1134,7 @@ async function syncNow(manual){
     }else{
       await syncPushRemote(); syncCfg.base = localAt;
     }
+    if(syncNeedPush){ syncNeedPush = false; data.updatedAt = Date.now(); save(true); await syncPushRemote(); syncCfg.base = data.updatedAt; }
     syncCfg.first = true; syncCfg.last = Date.now(); syncSaveCfg();
     syncSetStatus("つながっています ✓（最終 " + syncTimeLabel() + "）", true);
     if(manual) toast("同期しました ✓");
@@ -1151,7 +1157,7 @@ function syncQueuePush(){
 function syncStartFromButton(){
   const pass = document.getElementById("syncPassInput").value.trim();
   const pid = document.getElementById("syncPidInput").value.trim() || SYNC_DEFAULT_PID;
-  if(pass.length < 8){ toast("合言葉は8文字以上にしてください"); return; }
+  if(pass.length < 12){ toast("合言葉は12文字以上にしてください"); return; }
   if(!(window.crypto && crypto.subtle)){ toast("このブラウザでは同期が使えません"); return; }
   if(syncCfg.pass !== pass || syncCfg.pid !== pid){ syncCfg.first = false; syncCfg.base = 0; }
   syncCfg.pass = pass; syncCfg.pid = pid; syncCfg.on = true;
@@ -1191,7 +1197,7 @@ function renderAll(){
 }
 
 /* ============ 更新チェック ============ */
-const APP_VER="v2026.12.01a";
+const APP_VER="v2026.12.01b";
 const UPDATE_URL="https://haikunosusono.github.io/ku-tyo-sistem/";
 const UPD_KEY="ninninKuchoUpdateCheck";
 let updLatest="";
